@@ -46,13 +46,13 @@ c.read([("Interpolation", "les méthodes probabilistes réduisent le CRPS de plu
         ("Modèle A", "0,6 à 2,1 % mieux que le pont local ; équivalent au lisseur GJR-t."),
         ("Erreur ponctuelle", "l'interpolation minimise l'erreur absolue ; l'écart d'un chemin à la droite n'est pas prévisible.")])
 
-c.section(c.lab("sec-imp_II"), "Panel II : rendements manquants",
+c.section(c.lab("sec-imp_II"), "Panel II : rendements manquants, CSDI (modèle B)",
           "Les autres marchés du même jour sont observés.")
 pr = c.scores("imputation_probabiliste_test")["results"]
 NM = {"pont_brownien": "Pont brownien", "ewma_univarie": "EWMA univarié", "lisseur_particulaire": "Lisseur (vol. stochastique)",
       "ewma_multivarie": "EWMA multivarié"}
 for task, lab in (("points", "points isolés"), ("blocks", "blocs de 5 jours")):
-    c.figure("empirique", f"Modèle B − méthode, CRPS, {lab} (intervalle à 95 %)")
+    c.figure("empirique", f"CSDI − méthode, CRPS, {lab} (intervalle à 95 %)")
     fo = go.Figure()
     for k, name in NM.items():
         r = pr[task][k]["csdi_minus_method"]["crps"]
@@ -61,14 +61,14 @@ for task, lab in (("points", "points isolés"), ("blocks", "blocs de 5 jours")):
         fo.add_trace(go.Scatter(x=[r["low"], r["high"]], y=[name] * 2, mode="lines", line=dict(color=col, width=4), showlegend=False))
         fo.add_trace(go.Scatter(x=[r["mean"]], y=[name], mode="markers", marker=dict(color=col, size=12), showlegend=False))
     fo.add_vline(x=0, line=dict(color=c.INK, width=1)); fo.update_yaxes(autorange="reversed")
-    fo.update_layout(xaxis_title="écart de CRPS (négatif : B meilleur)")
+    fo.update_layout(xaxis_title="écart de CRPS (négatif : CSDI meilleur)")
     c.plot(fo, 250)
-c.read([("Méthodes univariées", "B les bat toutes."),
+c.read([("Méthodes univariées", "CSDI les bat toutes."),
         ("EWMA multivarié", "écart non établi : même information, loi gaussienne conditionnelle."),
-        ("Interprétation", "l'avantage de B sur les méthodes univariées vient de l'information."),
-        ("Couverture à 90 %", "85,3 et 85,1 % pour B, 87,6 et 87,0 % pour l'EWMA multivarié.")])
+        ("Interprétation", "l'avantage de CSDI sur les méthodes univariées vient de l'information."),
+        ("Couverture à 90 %", "85,3 et 85,1 % pour CSDI, 87,6 et 87,0 % pour l'EWMA multivarié.")])
 
-c.section(c.lab("sec-prix_II"), "Panel II : prix manquants", "")
+c.section(c.lab("sec-prix_II"), "Panel II : prix manquants", "Méthodes de référence uniquement ; CSDI non évalué sur ce scénario.")
 cmp = c.scores("imputation_prix_test_comparaisons")
 res = c.scores("imputation_prix_test")["results"]
 NP = {"knn": ("KNN (valeur unique)", "passé"), "interpolation_log_prix": ("Interpolation du log-prix", "somme"),

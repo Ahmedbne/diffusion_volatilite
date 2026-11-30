@@ -7,10 +7,10 @@ import core as c
 import theorie as T
 
 c.hero("09", "IV · Résultats", "Prévision",
-       "Panel I : A contre cinq références, 4 392 prévisions à dix jours. Panel II : B contre GARCH, GJR et DeepAR, 135 fenêtres. Valeurs du rapport.",
+       "Panel I : A contre cinq références, 4 392 prévisions à dix jours. Panel II : B (CSDI) contre GARCH, GJR et DeepAR, 135 fenêtres. Valeurs du rapport.",
        f"Rapport, chapitre 9 · tableaux {c.ref('tab-prev_I')}, {c.ref('tab-prev_II')}, {c.ref('tab-var_I')}, figure {c.ref('fig-couverture')}")
 c.clair("Diffusion contre GARCH en prévision.",
-        "A : parité sur les marges, meilleur sur la volatilité à dix jours. B : inférieur au GARCH, écart établi.",
+        "A : parité sur les marges, meilleur sur la volatilité à dix jours. B (CSDI) : inférieur au GARCH, écart établi.",
         "À un jour, le GARCH est quasi optimal ; l'apport de la diffusion porte sur la trajectoire.")
 
 fc = c.csv("panel_I/forecast_table")
@@ -76,11 +76,11 @@ c.read([("Quatre scores classiques", "aucune des 36 statistiques contre GARCH-t,
         ("Volatilité réalisée", "A meilleur sur les trois indices : −4,1 %, −8,0 % et −3,2 % contre la meilleure référence."),
         ("Interprétation", "dépendance temporelle des grandes variations au sein d'un scénario.")])
 
-c.section(c.lab("sec-prev_II"), "Panel II", "")
+c.section(c.lab("sec-prev_II"), "Panel II : CSDI (modèle B)", "")
 stt = c.scores("statistics_test")["tasks"]["prévision"]["comparisons"]
 gjr = c.scores("prevision_gjr_test_comparaisons")
-rows = [(f"B − {n}", stt[k]["hierarchical"]) for k, n in (("naive", "naïve"), ("garch", "GARCH"), ("deepar", "DeepAR"))]
-rows += [(f"GJR − {n}", gjr[k]) for k, n in (("garch", "GARCH"), ("deepar", "DeepAR"), ("csdi", "B"))]
+rows = [(f"CSDI − {n}", stt[k]["hierarchical"]) for k, n in (("naive", "naïve"), ("garch", "GARCH"), ("deepar", "DeepAR"))]
+rows += [(f"GJR − {n}", gjr[k]) for k, n in (("garch", "GARCH"), ("deepar", "DeepAR"), ("csdi", "CSDI"))]
 c.figure("empirique", "Écarts de CRPS, intervalles à 95 % (bootstrap par blocs de 4 semaines et par entraînement)",
          "Significatif si l'intervalle exclut 0.")
 fo = go.Figure()
@@ -107,7 +107,7 @@ for i_, name in c.INDICES_I.items():
     for m in LAB:
         xs.append(f"{name} · {LAB[m]}"); ys.append(100 * fc[(fc["index"] == i_) & (fc.model == m)]["Cov90_h1"].iloc[0])
         cols.append(c.BLUE if m == "Diffusion" else c.MUTED)
-for m, lab in (("naive", "naïve"), ("garch", "GARCH"), ("deepar", "DeepAR"), ("csdi", "Modèle B")):
+for m, lab in (("naive", "naïve"), ("garch", "GARCH"), ("deepar", "DeepAR"), ("csdi", "CSDI (modèle B)")):
     xs.append(f"Panel II · {lab}"); ys.append(100 * s2[m]["coverage_90"][0]); cols.append(c.ORANGE if m == "csdi" else c.MUTED)
 cv = go.Figure(go.Bar(x=xs, y=np.array(ys) - 90, marker_color=cols, text=[c.fr(v, 1) for v in ys], textposition="outside",
                       textfont=dict(size=9, color=c.INK_2)))
@@ -116,7 +116,7 @@ cv.add_hline(y=100 * T.coverage90(T.gaussian_output_std(T.quad_schedule(), "ddpm
 cv.update_layout(yaxis_title="couverture − 90 (points)", xaxis_tickangle=-60, yaxis_range=[-4, 3])
 c.plot(cv, 420)
 c.read([("Modèle A", "89,9, 90,6 et 89,0 % ; avec FHS, la meilleure calibration à un jour."),
-        ("Modèle B", "86,5 %, cohérent avec la prédiction du schéma (87,9 %)."),
+        ("CSDI (modèle B)", "86,5 %, cohérent avec la prédiction du schéma (87,9 %)."),
         ("Réserve", "toutes les méthodes sous-couvrent sur ce test, plus volatil que l'apprentissage ; l'écart propre à B est partiel.")])
 
 c.section(c.lab("sec-var_I"), "Backtest de la VaR, panel I", "")

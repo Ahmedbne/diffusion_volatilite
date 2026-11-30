@@ -106,6 +106,11 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"]
   text-transform:uppercase; color:#4a4945; }
 .rail .st.on span { color:var(--ink); }
 
+/* fond d'en-tête : trajectoire observée puis scénarios */
+.bd-wrap { position:relative; }
+.bd-wrap .bd { position:absolute; left:-2%; top:-1.2rem; width:104%; height:calc(100% + 1.6rem); z-index:0;
+  opacity:.6; pointer-events:none; }
+.bd-wrap > .rail, .bd-wrap > .hd { position:relative; z-index:1; }
 /* en-tête de planche */
 .hd { display:grid; grid-template-columns:minmax(120px,190px) 1fr; gap:2.2rem; align-items:start; margin-bottom:1.6rem; }
 .hd .num { font-family:var(--serif); font-weight:300; font-size:8.6rem; line-height:.78; letter-spacing:-.04em;
@@ -237,8 +242,42 @@ def hero(plate: str, kicker: str, title: str, lead: str, ref: str = "") -> None:
     head = kicker.split("·")[0].strip()
     station = head if head in ("I", "II", "III", "IV", "V") else ("carte" if plate == "01" else "ov")
     r = f'<div class="ref">{ref}</div>' if ref else ""
-    st.markdown(_rail(station) + f'<div class="hd"><div class="num">{plate}</div><div><div class="kick">{kicker}</div>'
-                f'<div class="ttl">{title}</div><div class="lead">{lead}</div>{r}</div></div>', unsafe_allow_html=True)
+    st.markdown('<div class="bd-wrap">' + backdrop(int(plate) if plate.isdigit() else 0) + _rail(station)
+                + f'<div class="hd"><div class="num">{plate}</div><div><div class="kick">{kicker}</div>'
+                f'<div class="ttl">{title}</div><div class="lead">{lead}</div>{r}</div></div></div>', unsafe_allow_html=True)
+
+
+@st.cache_data(show_spinner=False)
+def backdrop(seed: int = 0) -> str:
+    """Fond d'en-tête : le S&P 500 observé, puis un éventail de scénarios à partir du dernier jour (décoratif)."""
+    r = returns_I("SP500").to_numpy()[-260:]
+    hist = np.r_[0, np.cumsum(r)]
+    rng = np.random.default_rng(seed)
+    H, M = 90, 46
+    sig = r[-60:].std()
+    boot = rng.choice(r[-750:] / r[-750:].std(), (M, H)) * sig
+    paths = hist[-1] + np.cumsum(boot, 1)
+    W, Ht, x_split = 1200.0, 300.0, 760.0
+    lo, hi = min(hist.min(), paths.min()), max(hist.max(), paths.max())
+    y = lambda v: Ht - 18 - (v - lo) / (hi - lo) * (Ht - 36)
+    xh = np.linspace(0, x_split, len(hist))
+    xf = x_split + np.arange(1, H + 1) * (W - x_split) / H
+    pts = lambda xs, ys: " ".join(f"{a:.1f},{y(b):.1f}" for a, b in zip(xs, ys))
+    q05, q95 = np.quantile(paths, [.05, .95], 0)
+    band = pts(np.r_[x_split, xf], np.r_[hist[-1], q95]) + " " + pts(np.r_[xf[::-1], x_split], np.r_[q05[::-1], hist[-1]])
+    fan = "".join(f'<polyline points="{pts(np.r_[x_split, xf], np.r_[hist[-1], pth])}" fill="none" stroke="{BLUE}" '
+                  f'stroke-width="1" stroke-opacity="{.16 + .1 * (i % 3 == 0):.2f}" vector-effect="non-scaling-stroke"/>'
+                  for i, pth in enumerate(paths))
+    return (f'<svg class="bd" viewBox="0 0 {W:.0f} {Ht:.0f}" preserveAspectRatio="none" aria-hidden="true">'
+            '<defs><linearGradient id="bdf" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/>'
+            '<stop offset=".45" stop-color="#fff" stop-opacity=".35"/><stop offset=".63" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="1"/>'
+            '</linearGradient><mask id="bdm"><rect width="100%" height="100%" fill="url(#bdf)"/></mask></defs>'
+            f'<g mask="url(#bdm)"><polygon points="{band}" fill="{BLUE}" fill-opacity=".07"/>{fan}'
+            f'<polyline points="{pts(xh, hist)}" fill="none" stroke="{INK_2}" stroke-width="1.1" stroke-opacity=".4" '
+            'vector-effect="non-scaling-stroke"/>'
+            f'<line x1="{x_split}" y1="10" x2="{x_split}" y2="{Ht - 8}" stroke="{AXIS}" stroke-dasharray="2 4" '
+            'vector-effect="non-scaling-stroke"/>'
+            f'<circle cx="{x_split}" cy="{y(hist[-1]):.1f}" r="3" fill="{INK}"/></g></svg>')
 
 
 def clair(question: str, answer: str, matters: str) -> None:
